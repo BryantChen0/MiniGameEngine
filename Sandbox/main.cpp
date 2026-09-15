@@ -41,6 +41,7 @@ int main(){
 
     if (TTF_Init() == -1) {
         printf("TTF_Init failed: %s\n", TTF_GetError());
+        return 1;
     }
 
     //输入系统类初始化

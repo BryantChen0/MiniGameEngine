@@ -1,211 +1,279 @@
-﻿# 🕹 Mini2D Game Engine (C++ / SDL2)
+﻿# Mini2D Game Engine
 
-## 📌 项目简介
+A minimal 2D game engine built from scratch in C++ using SDL2.
 
-Mini2D 是一个使用 **C++ + SDL2** 从零实现的最小可用 2D 游戏引擎，用于学习游戏引擎的核心架构与运行机制。
+The project focuses on understanding the core architecture behind a simple game engine, including the game loop, entity lifecycle management, input handling, rendering, basic physics, collision detection, scene management, and resource caching.
 
-本项目强调：
+The engine is used to implement a playable Flappy Bird–style game.
 
-> **Game Engine = Data + Update + Render**
+## Highlights
 
-通过该项目理解：
+* Built a custom game loop using delta time
+* Implemented an Object / Entity architecture for separating data and behavior
+* Implemented dynamic creation and destruction of game objects through a templated Object Manager
+* Separated input, rendering, physics, scene, and resource management into independent systems
+* Implemented basic velocity-based movement and gravity
+* Implemented AABB collision detection
+* Implemented scene transitions between gameplay and game-over states
+* Implemented texture loading and caching with SDL2_image
+* Used CMake and vcpkg for dependency management and builds
 
-* 游戏主循环机制
-* 实体与生命周期管理
-* 渲染与输入系统解耦
-* 简单物理与碰撞检测
-* 资源管理与缓存机制
+## Tech Stack
 
----
+| Category              | Technology |
+| --------------------- | ---------- |
+| Language              | C++17      |
+| Graphics / Windowing  | SDL2       |
+| Image Loading         | SDL2_image |
+| Font Rendering        | SDL2_ttf   |
+| Build System          | CMake      |
+| Dependency Management | vcpkg      |
 
-## 🎯 项目目标
+> This project is intentionally designed as a small experimental engine prototype rather than a production-ready game engine.
 
-* 从零实现一个可运行的 2D 游戏引擎
-* 理解游戏循环（Game Loop）的本质
-* 掌握模块化设计与系统解耦思想
-* 实现一个完整可玩的 2D 小游戏
-* 形成基础的“引擎 + 游戏”开发思维
+## Architecture Overview
 
----
+The engine follows a simple update-driven architecture centered around the game loop:
 
-## 🚫 项目范围（刻意简化）
-
-本项目刻意不涉及以下内容：
-
-* ❌ 3D 渲染
-* ❌ 复杂物理引擎（刚体/约束系统）
-* ❌ 脚本系统（Lua / Python）
-* ❌ 多线程架构
-* ❌ Shader / 光照系统
-
-目标是保持：
-
-> **小而完整，而不是大而复杂**
-
----
-
-## 🧠 引擎架构概览
-
-核心运行流程：
-
-```
+```text
 Input → Update → Render
 ```
 
-整体结构：
+At a high level, the runtime is organized as:
 
-```
+```text
 Game Loop
- ├── Input System
- ├── Scene System
- ├── Entity System
- ├── Physics System
- ├── Render System
- └── Image System
+│
+├── Input System
+│   └── Collects and processes user input
+│
+├── Scene System
+│   └── Manages the active game state and scene transitions
+│
+├── Entity / Object System
+│   └── Manages game objects and their lifecycles
+│
+├── Physics System
+│   └── Handles movement, gravity, and AABB collision detection
+│
+├── Render System
+│   └── Draws textures and game objects through SDL2
+│
+└── Image System
+    └── Loads and caches texture resources
 ```
 
----
+The overall design separates game data, game logic, and rendering responsibilities so that individual systems can remain relatively independent.
 
-## 🧩 核心模块
+The project follows the core idea:
 
-### 🎮 Game Loop
+> **Game Engine = Data + Update + Render**
 
-负责驱动整个引擎运行：
+## Object and Entity Model
 
-* 处理输入
-* 更新逻辑
-* 渲染画面
-* 支持 delta time
+The engine separates object data from object-specific behavior.
 
----
+### Object
 
-### 🖼 Render System
+`Object` is the base data container for shared game object state, including:
 
-负责所有渲染相关操作：
+* Position
+* Velocity
+* Render size
+* Texture
+* Collision volumes
 
-* 清屏
-* 绘制 Texture
-* 渲染实体对象
+Objects that only need to exist as data do not need to implement their own update logic.
 
----
+### Entity
 
-### ⌨ Input System
+`Entity` extends `Object` with behavior and lifecycle management.
 
-负责输入处理：
+Each `Entity` provides its own:
 
-* 键盘按下 / 松开
-* 退出事件处理
+```cpp
+update(float dt)
+```
 
----
+implementation and maintains an `alive` state that determines whether it should remain active in the game.
 
-### 🧱 Entity System（引擎核心）
+This separation avoids turning the base object class into a single class responsible for every type of game behavior.
 
-游戏对象分为两个部分：
-* Object：纯粹数据对象
-* Entity：逻辑对象的父类，继承Object数据对象的数据
+### ObjectManager
 
-同时具有Object Manager模版类支持多个相同对象的动态创建与销毁。
+Game objects are managed through a templated `ObjectManager<T>`.
 
----
+The manager:
 
-### 🌍 Physics System
+* Stores objects directly in a `std::vector<T>`
+* Creates objects in place using variadic templates and perfect forwarding
+* Updates all managed objects
+* Removes objects whose lifecycle has ended
+* Provides access to the managed object collection
 
-提供基础物理能力：
+The lifecycle flow is:
 
-* 基础运动（速度驱动位置）
-* 重力模拟
-* AABB 碰撞检测
+```text
+Spawn
+  ↓
+Update
+  ↓
+destroy()
+  ↓
+alive = false
+  ↓
+removeDead()
+  ↓
+Removed from ObjectManager
+```
 
----
+This provides a simple ownership and lifecycle model for dynamically created game objects without requiring a separate manager implementation for each object type.
 
-### 🎬 Scene System
+## Core Modules
 
-管理游戏状态：
+### Window
 
-* Game Scene（游戏中）
-* Game Over Scene（结束界面）
-* 支持场景切换
+The `Window` class provides a small wrapper around SDL2 window creation and destruction.
 
----
+Its responsibilities include:
 
-### 🧠 Image System
+* Initializing SDL video
+* Creating the application window
+* Providing access to the underlying `SDL_Window`
+* Destroying the window during cleanup
 
-资源管理模块：
+The class keeps SDL-specific window management separate from the rest of the engine.
 
-* 加载 PNG 纹理（SDL2_image）
-* 资源缓存（避免重复加载）
-* 提供统一访问接口
+### Input System
 
----
+The `InputSystem` encapsulates keyboard input handling through SDL2.
 
-## 🎮 当前实现的游戏
+It maintains keyboard state across frames and provides three input queries:
 
-基于该引擎实现了一个类似 Flappy Bird 的小游戏：
+* `isKeyHeld()` — checks whether a key is currently held
+* `isKeyPressed()` — detects a key pressed during the current frame
+* `isKeyReleased()` — detects a key released during the current frame
 
-### ✔ 游戏机制
+It also processes SDL quit events and exposes the result through `quitRequested()`.
 
-* 自动生成管道（Pipe）
-* 玩家控制跳跃
-* 重力系统
-* 碰撞检测
-* 死亡判定
-* 场景切换（Game / GameOver）
+### Render System
 
----
+The `RenderSystem` manages the SDL2 renderer and the rendering pipeline.
 
-### ✔ 游戏特性
+Its responsibilities include:
 
-* delta time 驱动
-* 随机管道生成
-* 基础物理模拟
-* 实时碰撞检测
-* 简单资源加载系统
+* Creating an accelerated SDL2 renderer
+* Clearing the render target each frame
+* Drawing object textures using their position and render size
+* Presenting the completed frame
+* Shutting down the renderer
 
----
+The renderer is also exposed to other systems that need to interact directly with SDL2 rendering resources.
 
-## 🧪 当前完成状态
+### Physics System
 
-✔ 已完成核心引擎框架
-✔ 已完成基础游戏玩法
-✔ 已实现 Scene 切换
-✔ 已实现碰撞体积系统
-✔ 已实现实体管理系统
-✔ 已实现资源加载系统
+The `PhysicalSystem` provides basic physics functionality for game objects.
 
----
+It currently handles:
 
-## 🚀 下一步开发计划
+* Velocity-based movement using delta time
+* Gravity
+* AABB collision detection
 
-* UI 系统（Score / Game Over UI）
-* 分数系统（Score System）
-* Restart 机制（重新开始游戏）
+Collision detection operates on the collider volumes attached to objects and supports collider position offsets relative to their parent objects.
 
----
+The system is intentionally simple and focuses on the basic physics required by the game.
 
-## 🛠 技术栈
+### Scene System
 
-| 类型     | 技术         |
-| ------ | ---------- |
-| 语言     | C++        |
-| 图形库    | SDL2       |
-| 图片加载   | SDL2_image |
-| 音频（可选） | SDL2_mixer |
+The Scene System provides an interface for representing different game states.
 
----
+`IScene` defines the common interface for scenes, including:
 
-## 📦 最终目标
+* `update()`
+* `render()`
+* `reset()`
+* Scene status
+* Scene ID
+* Next scene
 
-通过该引擎实现：
+`SceneManager` keeps track of registered scenes and the currently active scene.
 
-> 一个完整可玩的 2D 小游戏，并理解其底层运行机制
+When a scene reports a `Finished` state, the manager resets the current scene and switches to the scene returned by `nextScene()`.
 
----
+This allows the game to transition between states such as gameplay and game-over without placing all game logic inside a single scene.
 
-## 📌 项目定位
+### Image System
 
-本项目不是商业引擎，而是：
+The `ImageSystem` handles texture loading and caching using SDL2_image.
 
-> **用于学习游戏引擎架构的最小实验性项目（Minimal Engine Prototype）**
+Its responsibilities include:
 
----
+* Initializing PNG image support
+* Loading images from disk
+* Converting `SDL_Surface` data into `SDL_Texture`
+* Caching textures using string IDs
+* Retrieving cached textures
+* Unloading individual textures
+* Clearing all loaded textures during shutdown
 
+The texture cache prevents the same image from being loaded repeatedly when multiple objects use the same resource.
+
+## Game
+
+The engine is currently used to implement a Flappy Bird–style game.
+
+The game demonstrates how the engine systems work together:
+
+```text
+Input
+  ↓
+Player Update
+  ↓
+Physics
+  ↓
+Collision Detection
+  ↓
+Scene State
+  ↓
+Rendering
+```
+
+The game includes:
+
+* Player movement
+* Gravity
+* Pipe spawning and movement
+* Collision detection
+* Score tracking
+* Gameplay and game-over scenes
+* Texture-based rendering
+* Basic UI text rendering
+
+## Project Scope
+
+The engine intentionally focuses on a small and complete feature set.
+
+### Included
+
+* 2D rendering
+* Input handling
+* Entity and object management
+* Basic physics
+* AABB collision detection
+* Scene management
+* Texture resource caching
+* A playable example game
+
+### Out of Scope
+
+* 3D rendering
+* Complex rigid-body physics
+* Scripting systems
+* Multithreading
+* Advanced rendering effects
+* Shaders and lighting
+
+The goal is:
+
+> **Small and complete, rather than large and complex.**
