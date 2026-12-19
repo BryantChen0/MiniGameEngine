@@ -12,9 +12,11 @@ public:
     );
 
     ~Window();
+    Window(const Window&) = delete;
+    Window& operator=(const Window&) = delete;
 
     SDL_Window* getSDLWindow();
 
 private:
-    SDL_Window* window;
+    SDL_Window* window = nullptr;
 };

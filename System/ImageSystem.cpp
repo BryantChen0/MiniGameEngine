@@ -41,6 +41,8 @@ bool ImageSystem::LoadTexture(const std::string& id, const std::string& path, Re
             "CreateTexture failed: %s",
             SDL_GetError()
         );
+        SDL_FreeSurface(surface);
+        return false;
     }
 
     SDL_FreeSurface(surface);

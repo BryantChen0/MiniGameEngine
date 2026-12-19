@@ -7,7 +7,7 @@
 #include "../System/ImageSystem.h"
 #include "../Core/Object.h"
 #include "GameState.h"
-#include "iostream"
+#include <iostream>
 
 GameScene::GameScene(InputSystem& inputSystem, PhysicalSystem& physicalSystem, RenderSystem& renderSystem, ImageSystem& imageSystem, GameState& gameState, Vector2 screenSize)
     : player(inputSystem, { 80, 40 }, { 0, 200 }, { 0, 0 }),
@@ -125,7 +125,7 @@ std::string GameScene::getID() const {
 void GameScene::reset() {
     gameOver = false;
 
-    player.position = { 80, 200 };
+    player.position = { 80, 40 };
     player.velocity = { 0, 0 };
 
     pipes.clear();

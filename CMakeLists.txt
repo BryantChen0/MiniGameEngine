@@ -30,7 +30,8 @@ add_executable(MiniGameEngine
         UI/UIText.cpp 
         Sandbox/GameState.h)
 
-target_compile_definitions(MiniGameEngine PRIVATE SDL_MAIN_HANDLED)
+target_compile_definitions(MiniGameEngine PRIVATE SDL_MAIN_HANDLED NOMINMAX)
+
 
 target_link_libraries(MiniGameEngine PRIVATE
         SDL2::SDL2

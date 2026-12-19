@@ -9,6 +9,8 @@
 #include "GameState.h"
 #include "iostream"
 #include <SDL_ttf.h>
+#include <cstdlib>
+#include <ctime>
 
 using namespace std;
 // include的基本规则：能够少include的就少include，按照以下的优先级
@@ -43,6 +45,7 @@ int main(){
         printf("TTF_Init failed: %s\n", TTF_GetError());
         return 1;
     }
+    std::srand(static_cast<unsigned int>(std::time(nullptr)));
 
     //输入系统类初始化
     InputSystem inputSystem;

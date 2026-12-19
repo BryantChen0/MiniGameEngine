@@ -9,22 +9,22 @@ void SceneManager::registerScene(std::string id, IScene* scene) {
 }
 
 void SceneManager::switchScene(std::string id) {
-	currentScene = scenes[id];
+    auto it = scenes.find(id);
+    if (it != scenes.end()) {
+        currentScene = it->second;
+    }
 }
 
 void SceneManager::update(float dt) {
-	if (currentScene) {
-		currentScene->update(dt);
-	}
+    if (!currentScene) return;
 
-	if (currentScene->getStatus()
-		== SceneStatus::Finished)
-	{
-		currentScene->reset();
-		currentScene =
-			scenes[currentScene->nextScene()];
-	}
+    currentScene->update(dt);
 
+    if (currentScene->getStatus() == SceneStatus::Finished) {
+        std::string nextId = currentScene->nextScene();
+        currentScene->reset();
+        switchScene(nextId);
+    }
 }
 
 void SceneManager::render() {

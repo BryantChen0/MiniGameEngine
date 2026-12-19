@@ -1,16 +1,13 @@
-﻿#include "InputSystem.h"
+﻿// System/InputSystem.cpp
+#include "InputSystem.h"
 #include <SDL2/SDL.h>
-#include<cstring>
+#include <algorithm>
+#include <cstring>
 
-
-//SDL2中有两种输入码：SDL_Scancode获取的是键盘按键的物理位置，
-// 比如正常英文键盘的w换成了z，那么按下z的时候，还是使用w的scancode，
-// SDL_Keycode则是字符意义，
-// 比如说正常英文键盘的w换成了z，那么按下z的时候，使用的是z的Keycode
-void InputSystem::update() {//更新输入队列;
-	//内存复制，将这一帧的输入内容储存到上一帧
-    if (currentKeys != nullptr) {
-        memcpy(prevKeys, currentKeys, SDL_NUM_SCANCODES);
+void InputSystem::update() {
+    if (currentKeys != nullptr && numKeys > 0) {
+        int copyCount = (std::min<int>)(numKeys, static_cast<int>(SDL_NUM_SCANCODES));
+        std::memcpy(prevKeys, currentKeys, static_cast<size_t>(copyCount) * sizeof(Uint8));
     }
 
     SDL_Event event;
@@ -20,24 +17,24 @@ void InputSystem::update() {//更新输入队列;
         }
     }
 
-    currentKeys = SDL_GetKeyboardState(NULL);
+    currentKeys = SDL_GetKeyboardState(&numKeys);
 }
 
-bool InputSystem::isKeyHeld(SDL_Scancode key) {
-    if (currentKeys == nullptr) return false;
-    return currentKeys[key];
+bool InputSystem::isKeyHeld(SDL_Scancode key) const {
+    if (currentKeys == nullptr || key < 0 || key >= numKeys) return false;
+    return currentKeys[key] != 0;
 }
 
-bool InputSystem::isKeyPressed(SDL_Scancode key) {
-    if (currentKeys == nullptr) return false;
-    return !prevKeys[key] && currentKeys[key];
+bool InputSystem::isKeyPressed(SDL_Scancode key) const {
+    if (currentKeys == nullptr || key < 0 || key >= SDL_NUM_SCANCODES || key >= numKeys) return false;
+    return prevKeys[key] == 0 && currentKeys[key] != 0;
 }
 
-bool InputSystem::isKeyReleased(SDL_Scancode key) {
-    if (currentKeys == nullptr) return false;
-    return prevKeys[key] && !currentKeys[key];
+bool InputSystem::isKeyReleased(SDL_Scancode key) const {
+    if (currentKeys == nullptr || key < 0 || key >= SDL_NUM_SCANCODES || key >= numKeys) return false;
+    return prevKeys[key] != 0 && currentKeys[key] == 0;
 }
 
-bool InputSystem::quitRequested() {
+bool InputSystem::quitRequested() const {
     return quit;
 }

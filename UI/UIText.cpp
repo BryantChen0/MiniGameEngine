@@ -4,86 +4,79 @@
 #include <string>
 
 UIText::UIText(RenderSystem& renderSystem, const std::string& s, int x, int y, int length, int width)
-	:renderer(renderSystem),
-    text(s)
+    : text(s),
+    renderer(renderSystem)
 {
     rect = { x, y, length, width };
     setFont("Assets/Fonts/arial.ttf", 48);
-    setTexture(text);
+    if (font) {
+        setTexture(text);
+    }
 }
 
 void UIText::render() {
+    if (!texture) return;
     SDL_RenderCopy(renderer.getRenderer(), texture, nullptr, &rect);
 }
 
 void UIText::setFont(std::string fontPath, int fontSize) {
-    font = TTF_OpenFont(
-        "Assets/Fonts/arial.ttf",
-        48
-    );
+    if (font) {
+        TTF_CloseFont(font);
+        font = nullptr;
+    }
 
+    font = TTF_OpenFont(fontPath.c_str(), fontSize);
     if (!font) {
-        printf(
-            "Font load failed: %s\n",
-            TTF_GetError()
-        );
-        return;
+        SDL_Log("Font load failed (%s): %s", fontPath.c_str(), TTF_GetError());
     }
 }
 
 void UIText::setTexture(std::string newText) {
-    SDL_Color black = {
-    0,0,0,255
-    };
+    if (!font) return;
 
-    SDL_Surface* surface =
-        TTF_RenderText_Solid(
-            font,
-            text.c_str(),
-            black
-        );
-
+    SDL_Color black = { 0, 0, 0, 255 };
+    SDL_Surface* surface = TTF_RenderText_Solid(font, newText.c_str(), black);
     if (!surface) {
-        printf(
-            "surface error: %s\n",
-            TTF_GetError()
-        );
+        SDL_Log("surface error: %s", TTF_GetError());
         return;
     }
 
-    SDL_Texture* newTexture =
-        SDL_CreateTextureFromSurface(
-            renderer.getRenderer(),
-            surface
-        );
-
+    SDL_Texture* newTexture = SDL_CreateTextureFromSurface(renderer.getRenderer(), surface);
     SDL_FreeSurface(surface);
 
+    if (!newTexture) {
+        SDL_Log("CreateTexture failed: %s", SDL_GetError());
+        return;
+    }
+
+    if (texture) {
+        SDL_DestroyTexture(texture);
+    }
     texture = newTexture;
 }
 
 void UIText::setText(std::string newText) {
-    if (newText == text)
-        return;
+    if (newText == text) return;
 
     text = newText;
 
-    if (texture)
-    {
+    if (texture) {
         SDL_DestroyTexture(texture);
         texture = nullptr;
     }
 
-    setTexture(text);
+    if (font) {
+        setTexture(text);
+    }
 }
 
-UIText::~UIText()
-{
+UIText::~UIText() {
     if (texture) {
         SDL_DestroyTexture(texture);
+        texture = nullptr;
     }
-
     if (font) {
         TTF_CloseFont(font);
+        font = nullptr;
     }
 }
